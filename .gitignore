@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.blend[0-9]*
+.ruff_cache/
+build/
+.DS_Store
+Thumbs.db
+art/lamp.png
+*.lock
+*.rbxlx
+*.rbxl
+art/low.png
+*.blend

@@ -1,0 +1,31 @@
+name: Verify kit
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - name: Check install, links, exported geometry and place
+        run: |
+          python -m unittest discover -s tests -v
+          python example/build.py
+          python skills/mare-mesh/scripts/inspect_glb.py art/DeckLamp.glb --limit 5000 --height 3 --grounded
+          python skills/mare-mesh/scripts/inspect_glb.py art/DeckLampLow.glb --limit 2500 --height 3 --grounded
+      - name: Check Luau and play the rules offline
+        run: |
+          curl -fsSL --retry 3 https://github.com/luau-lang/luau/releases/download/0.751/luau-ubuntu.zip -o "$RUNNER_TEMP/luau.zip"
+          echo "5078ded062b0fbc9a9250974b4bcaa6cd10886c24ca4cefa75ef6ab6bd4af1e9  $RUNNER_TEMP/luau.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/luau.zip" -d "$RUNNER_TEMP/luau-bin"
+          chmod +x "$RUNNER_TEMP"/luau-bin/luau*
+          export PATH="$RUNNER_TEMP/luau-bin:$PATH"
+          luau-compile --null example/src/*.luau skills/mare-hud/scripts/check_hud.luau
+          luau-analyze example/src/Puzzle.luau example/test.luau
+          luau example/test.luau
